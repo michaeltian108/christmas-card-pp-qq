@@ -640,6 +640,16 @@
     return (arr[i0] * (1 - frac) + arr[i1] * frac) / 100;
   }
 
+  function sampleSmooth20Hz(arr, t, halfWindow = 6) {
+    if (!arr || arr.length === 0) return 0;
+    let sum = 0;
+    const count = halfWindow * 2 + 1;
+    for (let k = -halfWindow; k <= halfWindow; k++) {
+      sum += sample20Hz(arr, t + k * 0.05);
+    }
+    return clamp(sum / count, 0, 1);
+  }
+
   function getMusicMetrics(t) {
     const energy = sample20Hz(ENERGY_20HZ, t);
     const beatPulse = sample20Hz(BEAT_20HZ, t);
@@ -1412,9 +1422,10 @@
         ? lerp(0.88, 1.03, smoothstep(0, 0.65, popP))
         : lerp(1.03, 1.00, smoothstep(0.65, 1.0, popP));
 
-      const grooveFreq = lerp(2.55, 3.45, chorusBoost);
-      const danceFactor = 0.55 + 0.45 * energy;
-      const phase = t * grooveFreq;
+      const GROOVE_OMEGA = Math.PI / 0.80;
+      const smoothEnergy = sampleSmooth20Hz(ENERGY_20HZ, t, 6);
+      const danceFactor = 0.65 + 0.35 * smoothEnergy;
+      const phase = (t - 63.75) * GROOVE_OMEGA;
       const phase2 = phase + 0.65;
 
       // Left: pp (cream-orange tabby)
@@ -1438,8 +1449,8 @@
         if (IMAGES.cat_pp_paw_l && IMAGES.cat_pp_paw_r) {
           const pawLW = targetW * (IMAGES.cat_pp_paw_l.width / ppBody.width);
           const pawLH = targetH * (IMAGES.cat_pp_paw_l.height / ppBody.height);
-          const rotL = Math.sin(phase * 2) * lerp(0.16, 0.34, chorusBoost) - 0.06;
-          const liftYL = -Math.max(0, Math.sin(phase * 2)) * 2.5;
+          const rotL = Math.sin(phase) * lerp(0.16, 0.34, chorusBoost) - 0.06;
+          const liftYL = -Math.max(0, Math.sin(phase)) * 2.5;
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.2032 * targetW, -targetH + 0.6548 * targetH + liftYL);
           ctx.rotate(rotL);
@@ -1448,8 +1459,8 @@
 
           const pawRW = targetW * (IMAGES.cat_pp_paw_r.width / ppBody.width);
           const pawRH = targetH * (IMAGES.cat_pp_paw_r.height / ppBody.height);
-          const rotR = -Math.sin(phase * 2 + Math.PI) * lerp(0.16, 0.34, chorusBoost) + 0.06;
-          const liftYR = -Math.max(0, Math.sin(phase * 2 + Math.PI)) * 2.5;
+          const rotR = -Math.sin(phase + Math.PI) * lerp(0.16, 0.34, chorusBoost) + 0.06;
+          const liftYR = -Math.max(0, Math.sin(phase + Math.PI)) * 2.5;
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.7861 * targetW, -targetH + 0.6310 * targetH + liftYR);
           ctx.rotate(rotR);
@@ -1479,8 +1490,8 @@
         if (IMAGES.cat_qq_paw_l && IMAGES.cat_qq_paw_r) {
           const pawLW = targetW * (IMAGES.cat_qq_paw_l.width / IMAGES.cat_qq.width);
           const pawLH = targetH * (IMAGES.cat_qq_paw_l.height / IMAGES.cat_qq.height);
-          const rotL = Math.sin(phase2 * 2) * lerp(0.14, 0.28, chorusBoost);
-          const liftYL = -Math.max(0, Math.sin(phase2 * 2)) * lerp(2.0, 5.0, chorusBoost);
+          const rotL = Math.sin(phase2) * lerp(0.14, 0.28, chorusBoost);
+          const liftYL = -Math.max(0, Math.sin(phase2)) * lerp(2.0, 5.0, chorusBoost);
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.2939 * targetW, -targetH + 0.6000 * targetH + liftYL);
           ctx.rotate(rotL);
@@ -1489,8 +1500,8 @@
 
           const pawRW = targetW * (IMAGES.cat_qq_paw_r.width / IMAGES.cat_qq.width);
           const pawRH = targetH * (IMAGES.cat_qq_paw_r.height / IMAGES.cat_qq.height);
-          const rotR = -Math.sin(phase2 * 2) * lerp(0.14, 0.28, chorusBoost);
-          const liftYR = -Math.max(0, Math.sin(phase2 * 2)) * lerp(2.0, 5.0, chorusBoost);
+          const rotR = -Math.sin(phase2 + Math.PI) * lerp(0.14, 0.28, chorusBoost);
+          const liftYR = -Math.max(0, Math.sin(phase2 + Math.PI)) * lerp(2.0, 5.0, chorusBoost);
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.8818 * targetW, -targetH + 0.5952 * targetH + liftYR);
           ctx.rotate(rotR);

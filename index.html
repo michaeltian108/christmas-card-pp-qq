@@ -1181,8 +1181,8 @@
 
     // Pre-40.84s soft glow vs 40.84s "Hey!" 450ms top-to-bottom cascade
     const preGlow = smoothstep(35.5, 40.84, t) * 0.28;
-    const isDrumChase = t >= 62.15 && t < 63.75;
-    const chaseP = isDrumChase ? clamp((t - 62.15) / 1.45, 0, 1) : 0;
+    const isDrumChase = t >= 62.15 && t < 63.65;
+    const chaseP = isDrumChase ? clamp((t - 62.15) / (63.65 - 62.15), 0, 1) : 0;
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1387,10 +1387,9 @@
     roundRectPath(ctx, wx, wy, ww, wh, 4);
     ctx.clip();
 
-    // 4 Dynamic Chapters (63.75s - 148.00s)
+    // 4 Dynamic Chapters (63.62s - 148.00s)
     function getAct3ChapterAmp(sec) {
-      if (!act3Active) return 0.68;
-      if (sec < 63.75) return 0.68;
+      if (!act3Active || sec < 63.62) return 0.68;
       if (sec < 89.35) return 0.84;
       if (sec < 108.02) return lerp(0.84, 1.12, smoothstep(89.35, 90.60, sec));
       if (sec < 134.20) return lerp(1.12, 0.86, smoothstep(108.02, 110.00, sec));
@@ -1413,29 +1412,23 @@
       ctx.restore();
     }
 
-    // (1c) Real watercolor kittens popping in at 63.75s (spring pop-in over 350ms!)
-    // Graceful side-stepping + hip-sway + articulated paw-waving
+    // (1c) Real watercolor kittens popping in at curtainStart = 63.62s (smooth ease-out over 450ms)
+    // Calm, C-infinity smooth side-stepping + hip-sway + articulated paw-waving
     if (curtainOpenAmt > 0.04 && IMAGES.cat_pp && IMAGES.cat_qq) {
-      const popP = clamp((t - 63.75) / 0.35, 0, 1);
-      // Spring pop-in: 0.88 -> 1.03 -> 1.00
-      const springPop = popP < 0.65
-        ? lerp(0.88, 1.03, smoothstep(0, 0.65, popP))
-        : lerp(1.03, 1.00, smoothstep(0.65, 1.0, popP));
+      const popP = clamp((t - 63.62) / 0.45, 0, 1);
+      const popScale = lerp(0.95, 1.00, easeOutCubic(popP));
 
-      const GROOVE_OMEGA = Math.PI / 0.80;
-      const smoothEnergy = sampleSmooth20Hz(ENERGY_20HZ, t, 6);
-      const danceFactor = 0.65 + 0.35 * smoothEnergy;
-      const phase = (t - 63.75) * GROOVE_OMEGA;
+      const GROOVE_OMEGA = Math.PI / 1.20;
+      const phase = (t - 63.62) * GROOVE_OMEGA;
       const phase2 = phase + 0.65;
 
       // Left: pp (cream-orange tabby)
       {
         const ppBody = IMAGES.cat_pp_body || IMAGES.cat_pp;
-        const stepX = Math.sin(phase) * lerp(3.2, 7.2, chorusBoost) * danceFactor;
-        const stepY = -Math.abs(Math.sin(phase)) * lerp(1.6, 5.2, chorusBoost) * danceFactor;
-        const hipSkew = Math.sin(phase) * lerp(0.030, 0.062, chorusBoost);
-        const tilt = Math.sin(phase - 0.35) * lerp(0.040, 0.088, chorusBoost);
-        const squash = 1 + Math.cos(phase * 2) * lerp(0.014, 0.028, chorusBoost);
+        const stepX = Math.sin(phase) * lerp(2.2, 4.5, chorusBoost);
+        const stepY = -0.5 * (1 - Math.cos(phase * 2)) * lerp(0.9, 2.4, chorusBoost);
+        const hipSkew = Math.sin(phase) * lerp(0.016, 0.034, chorusBoost);
+        const tilt = Math.sin(phase - 0.30) * lerp(0.022, 0.048, chorusBoost);
         const targetH = wh * 0.88;
         const targetW = targetH * (ppBody.width / ppBody.height);
 
@@ -1443,14 +1436,14 @@
         ctx.translate(wx + ww * 0.25 + stepX, wy + wh * 0.99 + stepY);
         ctx.transform(1, 0, hipSkew, 1, 0, 0);
         ctx.rotate(tilt);
-        ctx.scale(squash * springPop, (2 - squash) * springPop);
+        ctx.scale(popScale, popScale);
         ctx.drawImage(ppBody, -targetW * 0.5, -targetH, targetW, targetH);
 
         if (IMAGES.cat_pp_paw_l && IMAGES.cat_pp_paw_r) {
           const pawLW = targetW * (IMAGES.cat_pp_paw_l.width / ppBody.width);
           const pawLH = targetH * (IMAGES.cat_pp_paw_l.height / ppBody.height);
-          const rotL = Math.sin(phase) * lerp(0.16, 0.34, chorusBoost) - 0.06;
-          const liftYL = -Math.max(0, Math.sin(phase)) * 2.5;
+          const rotL = Math.sin(phase) * lerp(0.14, 0.24, chorusBoost) - 0.06;
+          const liftYL = -0.5 * (1 - Math.cos(phase)) * lerp(1.5, 3.2, chorusBoost);
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.2032 * targetW, -targetH + 0.6548 * targetH + liftYL);
           ctx.rotate(rotL);
@@ -1459,8 +1452,8 @@
 
           const pawRW = targetW * (IMAGES.cat_pp_paw_r.width / ppBody.width);
           const pawRH = targetH * (IMAGES.cat_pp_paw_r.height / ppBody.height);
-          const rotR = -Math.sin(phase + Math.PI) * lerp(0.16, 0.34, chorusBoost) + 0.06;
-          const liftYR = -Math.max(0, Math.sin(phase + Math.PI)) * 2.5;
+          const rotR = -Math.sin(phase + Math.PI) * lerp(0.14, 0.24, chorusBoost) + 0.06;
+          const liftYR = -0.5 * (1 - Math.cos(phase + Math.PI)) * lerp(1.5, 3.2, chorusBoost);
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.7861 * targetW, -targetH + 0.6310 * targetH + liftYR);
           ctx.rotate(rotR);
@@ -1472,11 +1465,10 @@
 
       // Right: qq (white ragdoll)
       {
-        const stepX = -Math.sin(phase2) * lerp(3.2, 7.2, chorusBoost) * danceFactor;
-        const stepY = -Math.abs(Math.sin(phase2)) * lerp(1.6, 5.2, chorusBoost) * danceFactor;
-        const hipSkew = -Math.sin(phase2) * lerp(0.030, 0.062, chorusBoost);
-        const tilt = -Math.sin(phase2 - 0.35) * lerp(0.040, 0.088, chorusBoost);
-        const squash = 1 + Math.cos(phase2 * 2) * lerp(0.014, 0.028, chorusBoost);
+        const stepX = -Math.sin(phase2) * lerp(2.2, 4.5, chorusBoost);
+        const stepY = -0.5 * (1 - Math.cos(phase2 * 2)) * lerp(0.9, 2.4, chorusBoost);
+        const hipSkew = -Math.sin(phase2) * lerp(0.016, 0.034, chorusBoost);
+        const tilt = -Math.sin(phase2 - 0.30) * lerp(0.022, 0.048, chorusBoost);
         const targetH = wh * 0.84;
         const targetW = targetH * (IMAGES.cat_qq.width / IMAGES.cat_qq.height);
 
@@ -1484,14 +1476,14 @@
         ctx.translate(wx + ww * 0.75 + stepX, wy + wh * 0.99 + stepY);
         ctx.transform(1, 0, hipSkew, 1, 0, 0);
         ctx.rotate(tilt);
-        ctx.scale(squash * springPop, (2 - squash) * springPop);
+        ctx.scale(popScale, popScale);
         ctx.drawImage(IMAGES.cat_qq, -targetW * 0.5, -targetH, targetW, targetH);
 
         if (IMAGES.cat_qq_paw_l && IMAGES.cat_qq_paw_r) {
           const pawLW = targetW * (IMAGES.cat_qq_paw_l.width / IMAGES.cat_qq.width);
           const pawLH = targetH * (IMAGES.cat_qq_paw_l.height / IMAGES.cat_qq.height);
-          const rotL = Math.sin(phase2) * lerp(0.14, 0.28, chorusBoost);
-          const liftYL = -Math.max(0, Math.sin(phase2)) * lerp(2.0, 5.0, chorusBoost);
+          const rotL = Math.sin(phase2) * lerp(0.14, 0.24, chorusBoost);
+          const liftYL = -0.5 * (1 - Math.cos(phase2)) * lerp(1.5, 3.2, chorusBoost);
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.2939 * targetW, -targetH + 0.6000 * targetH + liftYL);
           ctx.rotate(rotL);
@@ -1500,8 +1492,8 @@
 
           const pawRW = targetW * (IMAGES.cat_qq_paw_r.width / IMAGES.cat_qq.width);
           const pawRH = targetH * (IMAGES.cat_qq_paw_r.height / IMAGES.cat_qq.height);
-          const rotR = -Math.sin(phase2 + Math.PI) * lerp(0.14, 0.28, chorusBoost);
-          const liftYR = -Math.max(0, Math.sin(phase2 + Math.PI)) * lerp(2.0, 5.0, chorusBoost);
+          const rotR = -Math.sin(phase2 + Math.PI) * lerp(0.14, 0.24, chorusBoost);
+          const liftYR = -0.5 * (1 - Math.cos(phase2 + Math.PI)) * lerp(1.5, 3.2, chorusBoost);
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.8818 * targetW, -targetH + 0.5952 * targetH + liftYR);
           ctx.rotate(rotR);
@@ -1513,9 +1505,9 @@
     }
 
     // (2) Swag-pinched pleated burgundy/crimson velvet curtains
-    const seamTremble = t >= 62.15 && t < 63.75 ? Math.sin(t * 28) * 0.6 : 0;
-    const seamGapPx = t >= 62.15 && t < 63.75
-      ? lerp(2.0, 7.0, smoothstep(62.15, 63.75, t))
+    const seamTremble = t >= 62.15 && t < 63.62 ? Math.sin(t * 28) * 0.6 : 0;
+    const seamGapPx = t >= 62.15 && t < 63.62
+      ? lerp(2.0, 7.0, smoothstep(62.15, 63.62, t))
       : (t < 62.15 ? 2.0 + 0.8 * Math.sin(t * 2.2) : 0);
     const curW = ww * 0.515 * (1 - curtainOpenAmt * 0.84) - seamGapPx * 0.5;
 
@@ -1584,8 +1576,8 @@
       drawSwagCurtain(true);
     }
 
-    // (2b) iOS-compatible backlit cat-ear shadow-puppet tease ON closed velvet curtains (54.00s - 62.15s)
-    if (t >= 54.00 && t < 63.75) {
+    // (2b) iOS-compatible backlit cat-ear shadow-puppet tease ON closed velvet curtains (54.00s - 63.62s)
+    if (t >= 54.00 && t < 63.62) {
       const teasePeak = smoothstep(54.00, 55.60, t) * (1 - smoothstep(61.50, 62.80, t));
       if (teasePeak > 0.01) {
         const drawShadowPuppetCat = (cx, cy, s, phase) => {
@@ -2019,8 +2011,10 @@
       renderInteriorScene(t);
     }
 
-    // Curtain state: strictly closed <= 63.70s, opens gracefully 63.75s -> 65.35s
-    const curtainOpen = t < 63.75 ? 0 : easeInOutCubic(clamp((t - 63.75) / 1.60, 0, 1));
+    // Curtain state: strictly closed < 63.62s (hit4 - 0.03s), sweeps open crisply over 0.58s (63.62s -> 64.20s)
+    const HIT4_TIME = 63.65;
+    const CURTAIN_START = HIT4_TIME - 0.03;
+    const curtainOpen = t < CURTAIN_START ? 0 : easeOutCubic(clamp((t - CURTAIN_START) / 0.58, 0, 1));
     lastCurtainOpen = curtainOpen;
 
     // LAYER 2 & 3 (MIDDLE + DOORWAY): Panoramic Exterior World & 1-Take Portal Fly-Through (21.50s -> 155.80s)
@@ -2070,18 +2064,18 @@
           extScale = 1.18 + 0.0075 * (1 - Math.cos(2 * Math.PI * (t - 41.24) / 10.26));
           extU = 0.415;
           extV = 0.55;
-        } else if (t < 63.75) {
-          // One continuous silky glide from tree showcase into cozy window framing (zero abrupt lunge at 62.15s!)
-          const rawP = clamp((t - 51.50) / 12.25, 0, 1);
+        } else if (t < HIT4_TIME) {
+          // One continuous silky glide from tree showcase into cozy window framing (lands at hit4 = 63.65s)
+          const rawP = clamp((t - 51.50) / (HIT4_TIME - 51.50), 0, 1);
           const pGlide = easeInOutCubic(rawP);
           const pWeighted = 0.35 * pGlide + 0.65 * easeInOutCubic(Math.pow(rawP, 1.35));
           extScale = lerp(1.18, 1.88, pWeighted);
           extU = lerp(0.415, 0.715, pWeighted);
           extV = lerp(0.55, 0.632, pWeighted);
         } else {
-          // Act 3 dynamic chapters (63.75s - 147.80s) -> Act 4 door pan
+          // Act 3 dynamic chapters (63.65s - 147.80s) -> Act 4 door pan
           if (t < 89.35) {
-            extScale = 1.88 + 0.0100 * (1 - Math.cos(2 * Math.PI * (t - 63.75) / 25.60));
+            extScale = 1.88 + 0.0060 * (1 - Math.cos(2 * Math.PI * (t - HIT4_TIME) / (89.35 - HIT4_TIME)));
           } else if (t < 108.02) {
             extScale = lerp(1.88, 2.02, smoothstep(89.35, 92.00, t));
           } else if (t < 134.20) {
@@ -2148,7 +2142,7 @@
             openP,
             energy,
             beatPulse,
-            t >= 63.75 && t <= 149.20,
+            t >= CURTAIN_START && t <= 149.20,
             env
           );
           ctx.restore();
@@ -2695,15 +2689,19 @@
         bgmAudioEl.readyState >= 2 &&
         !bgmAudioEl.paused &&
         !bgmAudioEl.ended &&
-        bgmAudioEl.currentTime > 0.05 &&
-        bgmAudioEl.currentTime !== lastAudioTime
+        bgmAudioEl.currentTime > 0.05
       ) {
         const aTime = clamp(bgmAudioEl.currentTime, 0, TOTAL_DURATION);
         lastAudioTime = bgmAudioEl.currentTime;
-        if (Math.abs(aTime - currentTime) > 0.18) {
+        const diff = aTime - currentTime;
+        if (diff > 0.04) {
+          currentTime = Math.min(TOTAL_DURATION, currentTime + dt + diff * Math.min(1, dt * 4.5));
+        } else if (diff < -0.65) {
           currentTime = aTime;
+        } else if (diff < -0.08) {
+          currentTime = Math.min(TOTAL_DURATION, currentTime + dt * 0.85);
         } else {
-          currentTime = Math.min(TOTAL_DURATION, Math.max(currentTime + dt * 0.85, aTime));
+          currentTime = Math.min(TOTAL_DURATION, currentTime + dt);
         }
       } else {
         currentTime = Math.min(TOTAL_DURATION, currentTime + dt);

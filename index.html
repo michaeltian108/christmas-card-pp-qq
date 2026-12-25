@@ -1387,7 +1387,9 @@
     roundRectPath(ctx, wx, wy, ww, wh, 4);
     ctx.clip();
 
-    // 4 Dynamic Chapters (63.62s - 148.00s)
+    // 5 Dynamic Chapters (63.62s - 148.00s)
+    // Ch1: 63.62-78.00 Debut Dance | Ch2: 78.00-89.35 High-Five
+    // Ch3: 89.35-108.02 Chorus 1 Cheer | Ch4: 108.02-134.20 Comedy Skit | Ch5: 134.20-148.00 Chorus 2
     function getAct3ChapterAmp(sec) {
       if (!act3Active || sec < 63.62) return 0.68;
       if (sec < 89.35) return 0.84;
@@ -1412,8 +1414,7 @@
       ctx.restore();
     }
 
-    // (1c) Real watercolor kittens popping in at curtainStart = 63.62s (smooth ease-out over 450ms)
-    // Calm, C-infinity smooth side-stepping + hip-sway + articulated paw-waving
+    // (1c) Real watercolor kittens: 5-Chapter C-infinity smooth choreography & comedy skit (63.62s - 148.00s)
     if (curtainOpenAmt > 0.04 && IMAGES.cat_pp && IMAGES.cat_qq) {
       const popP = clamp((t - 63.62) / 0.45, 0, 1);
       const popScale = lerp(0.95, 1.00, easeOutCubic(popP));
@@ -1422,13 +1423,87 @@
       const phase = (t - 63.62) * GROOVE_OMEGA;
       const phase2 = phase + 0.65;
 
-      // Left: pp (cream-orange tabby)
+      // Crossfade regular dance motion down during Chapter 4 comedy skit (111.5s - 133.5s)
+      const skitDim = smoothstep(111.5, 112.8, t) * (1 - smoothstep(131.5, 133.5, t));
+      const danceWeight = lerp(1.0, 0.15, skitDim);
+
+      // Chapter 2 (78.00s - 89.35s): Leaning-in Kitty High-Five (79.2s - 85.4s)
+      const interact1 = smoothstep(79.2, 81.0, t) * (1 - smoothstep(83.6, 85.4, t));
+      const highFivePeak = smoothstep(80.8, 81.4, t) * (1 - smoothstep(83.2, 83.8, t));
+
+      // Chapter 3 (89.35s - 108.02s): Both-paws-raised joyful cheer (93.0s - 104.5s)
+      const cheerWindow = smoothstep(93.0, 94.0, t) * (1 - smoothstep(103.5, 104.5, t));
+      const bothUp = cheerWindow * (0.5 - 0.5 * Math.cos((t - 93.0) * (Math.PI / 1.8)));
+
+      // Chapter 4 (108.02s - 134.20s): Comedy Skit envelopes
+      // Beat 4A: 橘猫蓄力放屁 (112.0s - 117.5s)
+      const crouchA = smoothstep(112.0, 112.7, t) * (1 - smoothstep(113.3, 113.8, t));
+      const fartCloudAlpha = smoothstep(113.4, 114.0, t) * (1 - smoothstep(117.4, 118.5, t));
+      const fartProgress = smoothstep(113.4, 117.4, t);
+      const innocentA = smoothstep(113.6, 114.2, t) * (1 - smoothstep(118.6, 119.5, t));
+
+      // Beat 4B: 布偶猫闻到震惊气炸 (116.5s - 119.8s)
+      const shockA = smoothstep(116.5, 117.0, t) * (1 - smoothstep(117.6, 118.4, t));
+      const angerMarkAlpha = smoothstep(117.6, 118.2, t) * (1 - smoothstep(125.6, 126.5, t));
+      const angryBrowsA = smoothstep(117.8, 118.3, t) * (1 - smoothstep(125.4, 126.2, t));
+      const steamA = smoothstep(118.0, 118.6, t) * (1 - smoothstep(124.2, 125.0, t));
+
+      // Beat 4C: 布偶猫生气跨步猫猫拳打人 (119.5s - 125.2s)
+      const lungeA = smoothstep(119.4, 120.0, t) * (1 - smoothstep(124.2, 125.2, t));
+      const hitTimes = [120.2, 121.4, 122.6];
+      let slapSwing = 0;
+      let slapImpact = 0;
+      for (let hi = 0; hi < hitTimes.length; hi++) {
+        const ht = hitTimes[hi];
+        const sw = smoothstep(ht - 0.22, ht, t) * (1 - smoothstep(ht + 0.05, ht + 0.38, t));
+        const imp = smoothstep(ht - 0.03, ht + 0.04, t) * (1 - smoothstep(ht + 0.22, ht + 0.42, t));
+        if (sw > slapSwing) slapSwing = sw;
+        if (imp > slapImpact) slapImpact = imp;
+      }
+      const flinchA = smoothstep(119.9, 120.3, t) * (1 - smoothstep(123.6, 124.8, t));
+      const dizzyA = smoothstep(120.5, 121.0, t) * (1 - smoothstep(125.8, 126.8, t));
+
+      // Beat 4D: 委屈赔礼 & 甜蜜贴贴和好 (125.5s - 134.20s)
+      const huffA = smoothstep(125.2, 125.8, t) * (1 - smoothstep(126.8, 127.6, t));
+      const apologyA = smoothstep(127.0, 127.8, t) * (1 - smoothstep(129.8, 131.0, t));
+      const nuzzleA = smoothstep(129.8, 130.8, t) * (1 - smoothstep(132.6, 133.8, t));
+      const makeupHearts = smoothstep(130.2, 131.0, t) * (1 - smoothstep(133.0, 134.1, t));
+
+      lastSkitState = {
+        danceWeight: Number(danceWeight.toFixed(3)),
+        interact1: Number(interact1.toFixed(3)),
+        bothUp: Number(bothUp.toFixed(3)),
+        fartCloudAlpha: Number(fartCloudAlpha.toFixed(3)),
+        angerMarkAlpha: Number(angerMarkAlpha.toFixed(3)),
+        slapImpact: Number(slapImpact.toFixed(3)),
+        dizzyStars: Number(dizzyA.toFixed(3)),
+        makeupHearts: Number(makeupHearts.toFixed(3))
+      };
+
+      // Left: pp (orange tabby in red scarf + holly)
       {
         const ppBody = IMAGES.cat_pp_body || IMAGES.cat_pp;
-        const stepX = Math.sin(phase) * lerp(2.2, 4.5, chorusBoost);
-        const stepY = -0.5 * (1 - Math.cos(phase * 2)) * lerp(0.9, 2.4, chorusBoost);
-        const hipSkew = Math.sin(phase) * lerp(0.016, 0.034, chorusBoost);
-        const tilt = Math.sin(phase - 0.30) * lerp(0.022, 0.048, chorusBoost);
+        const wiggleSin = Math.sin((t - 112.0) * Math.PI * 3.0);
+        const stepX = Math.sin(phase) * lerp(2.2, 4.5, chorusBoost) * danceWeight
+          + ww * 0.08 * interact1
+          + ww * 0.018 * wiggleSin * crouchA
+          - ww * 0.07 * flinchA
+          - ww * 0.015 * slapImpact
+          + ww * 0.07 * apologyA
+          + ww * 0.06 * nuzzleA;
+        const stepY = -0.5 * (1 - Math.cos(phase * 2)) * lerp(0.9, 2.4, chorusBoost) * danceWeight
+          + wh * 0.045 * crouchA
+          + wh * 0.06 * flinchA
+          + wh * 0.018 * slapImpact;
+        const hipSkew = Math.sin(phase) * lerp(0.016, 0.034, chorusBoost) * danceWeight
+          + 0.045 * wiggleSin * crouchA;
+        const tilt = Math.sin(phase - 0.30) * lerp(0.022, 0.048, chorusBoost) * danceWeight
+          + 0.07 * interact1
+          + 0.06 * crouchA
+          - 0.05 * innocentA
+          - 0.13 * flinchA
+          + 0.06 * apologyA
+          + 0.05 * nuzzleA;
         const targetH = wh * 0.88;
         const targetW = targetH * (ppBody.width / ppBody.height);
 
@@ -1439,11 +1514,56 @@
         ctx.scale(popScale, popScale);
         ctx.drawImage(ppBody, -targetW * 0.5, -targetH, targetW, targetH);
 
+        // Rosy cheer cheeks & embarrassed blush
+        const ppBlushA = Math.max(0.38 * bothUp, 0.55 * innocentA);
+        if (ppBlushA > 0.01) {
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 132, 148, ${ppBlushA.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(-targetW * 0.16, -targetH * 0.64, targetW * 0.075, targetH * 0.032, 0, 0, Math.PI * 2);
+          ctx.ellipse(targetW * 0.16, -targetH * 0.64, targetW * 0.075, targetH * 0.032, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Anime blue-white sweatdrop on temple (113.6s - 119.5s)
+        if (innocentA > 0.02) {
+          const dropSlide = smoothstep(113.8, 118.8, t) * targetH * 0.07;
+          const sx = -targetW * 0.21;
+          const sy = -targetH * 0.78 + dropSlide;
+          const dr = targetW * 0.032;
+          ctx.save();
+          ctx.globalAlpha *= innocentA;
+          ctx.fillStyle = 'rgba(138, 210, 255, 0.92)';
+          ctx.strokeStyle = 'rgba(65, 130, 195, 0.85)';
+          ctx.lineWidth = Math.max(1, targetW * 0.012);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - dr * 1.9);
+          ctx.quadraticCurveTo(sx + dr * 1.15, sy - dr * 0.2, sx + dr * 0.95, sy + dr * 0.55);
+          ctx.arc(sx, sy + dr * 0.55, dr * 0.95, 0, Math.PI);
+          ctx.quadraticCurveTo(sx - dr * 1.15, sy - dr * 0.2, sx, sy - dr * 1.9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.beginPath();
+          ctx.arc(sx - dr * 0.25, sy + dr * 0.35, dr * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
         if (IMAGES.cat_pp_paw_l && IMAGES.cat_pp_paw_r) {
+          const apolWave = Math.sin((t - 127.0) * Math.PI * 3.0) * 0.16 * apologyA;
           const pawLW = targetW * (IMAGES.cat_pp_paw_l.width / ppBody.width);
           const pawLH = targetH * (IMAGES.cat_pp_paw_l.height / ppBody.height);
-          const rotL = Math.sin(phase) * lerp(0.14, 0.24, chorusBoost) - 0.06;
-          const liftYL = -0.5 * (1 - Math.cos(phase)) * lerp(1.5, 3.2, chorusBoost);
+          const rotL = (Math.sin(phase) * lerp(0.14, 0.24, chorusBoost) - 0.06) * danceWeight
+            - 0.26 * bothUp
+            + 0.42 * flinchA
+            + apolWave;
+          const liftYL = -0.5 * (1 - Math.cos(phase)) * lerp(1.5, 3.2, chorusBoost) * danceWeight
+            - wh * 0.05 * bothUp
+            - wh * 0.095 * flinchA
+            - wh * 0.03 * apologyA;
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.2032 * targetW, -targetH + 0.6548 * targetH + liftYL);
           ctx.rotate(rotL);
@@ -1452,23 +1572,78 @@
 
           const pawRW = targetW * (IMAGES.cat_pp_paw_r.width / ppBody.width);
           const pawRH = targetH * (IMAGES.cat_pp_paw_r.height / ppBody.height);
-          const rotR = -Math.sin(phase + Math.PI) * lerp(0.14, 0.24, chorusBoost) + 0.06;
-          const liftYR = -0.5 * (1 - Math.cos(phase + Math.PI)) * lerp(1.5, 3.2, chorusBoost);
+          const rotR = (-Math.sin(phase + Math.PI) * lerp(0.14, 0.24, chorusBoost) + 0.06) * danceWeight
+            - 0.22 * interact1
+            + 0.24 * bothUp
+            - 0.42 * flinchA
+            - apolWave;
+          const liftYR = -0.5 * (1 - Math.cos(phase + Math.PI)) * lerp(1.5, 3.2, chorusBoost) * danceWeight
+            - wh * 0.055 * interact1
+            - wh * 0.05 * bothUp
+            - wh * 0.095 * flinchA
+            - wh * 0.03 * apologyA;
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.7861 * targetW, -targetH + 0.6310 * targetH + liftYR);
           ctx.rotate(rotR);
           ctx.drawImage(IMAGES.cat_pp_paw_r, -0.1667 * pawRW, -0.7000 * pawRH, pawRW, pawRH);
           ctx.restore();
         }
+
+        // Dizzy golden stars halo + anime tear-drop glints (120.5s - 126.8s)
+        if (dizzyA > 0.02) {
+          ctx.save();
+          ctx.globalAlpha *= dizzyA;
+          const haloY = -targetH * 0.94;
+          const rx = targetW * 0.24;
+          const ry = targetH * 0.045;
+          for (let s = 0; s < 3; s++) {
+            const ang = (t - 120.5) * 3.6 + s * ((Math.PI * 2) / 3);
+            const stX = Math.cos(ang) * rx;
+            const stY = haloY + Math.sin(ang) * ry;
+            const sr = targetW * 0.042;
+            ctx.fillStyle = s % 2 === 0 ? '#ffd85e' : '#ffb84d';
+            ctx.strokeStyle = 'rgba(130, 72, 18, 0.75)';
+            ctx.lineWidth = Math.max(0.8, targetW * 0.008);
+            ctx.beginPath();
+            for (let p = 0; p < 10; p++) {
+              const r = p % 2 === 0 ? sr : sr * 0.44;
+              const a = (p * Math.PI) / 5 - Math.PI / 2 + ang * 0.5;
+              const px = stX + Math.cos(a) * r;
+              const py = stY + Math.sin(a) * r;
+              if (p === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          // Anime tear-drop glints near pp's eyes
+          ctx.fillStyle = 'rgba(165, 224, 255, 0.92)';
+          ctx.beginPath();
+          ctx.ellipse(-targetW * 0.14, -targetH * 0.68, targetW * 0.022, targetH * 0.018, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(targetW * 0.14, -targetH * 0.68, targetW * 0.022, targetH * 0.018, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.restore();
       }
 
-      // Right: qq (white ragdoll)
+      // Right: qq (white ragdoll in red Santa hat + green scarf)
       {
-        const stepX = -Math.sin(phase2) * lerp(2.2, 4.5, chorusBoost);
-        const stepY = -0.5 * (1 - Math.cos(phase2 * 2)) * lerp(0.9, 2.4, chorusBoost);
-        const hipSkew = -Math.sin(phase2) * lerp(0.016, 0.034, chorusBoost);
-        const tilt = -Math.sin(phase2 - 0.30) * lerp(0.022, 0.048, chorusBoost);
+        const stepX = -Math.sin(phase2) * lerp(2.2, 4.5, chorusBoost) * danceWeight
+          - ww * 0.08 * interact1
+          + ww * 0.055 * shockA
+          - ww * 0.22 * lungeA
+          - ww * 0.07 * nuzzleA;
+        const stepY = -0.5 * (1 - Math.cos(phase2 * 2)) * lerp(0.9, 2.4, chorusBoost) * danceWeight
+          - wh * 0.015 * lungeA;
+        const hipSkew = -Math.sin(phase2) * lerp(0.016, 0.034, chorusBoost) * danceWeight;
+        const tilt = -Math.sin(phase2 - 0.30) * lerp(0.022, 0.048, chorusBoost) * danceWeight
+          - 0.07 * interact1
+          + 0.08 * shockA
+          - 0.09 * lungeA
+          + 0.06 * huffA
+          - 0.07 * nuzzleA;
         const targetH = wh * 0.84;
         const targetW = targetH * (IMAGES.cat_qq.width / IMAGES.cat_qq.height);
 
@@ -1479,11 +1654,107 @@
         ctx.scale(popScale, popScale);
         ctx.drawImage(IMAGES.cat_qq, -targetW * 0.5, -targetH, targetW, targetH);
 
+        // Rosy cheer cheeks during Chorus 1
+        if (bothUp > 0.02) {
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 138, 148, ${(0.38 * bothUp).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(-targetW * 0.16, -targetH * 0.58, targetW * 0.07, targetH * 0.03, 0, 0, Math.PI * 2);
+          ctx.ellipse(targetW * 0.16, -targetH * 0.58, targetW * 0.07, targetH * 0.03, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // V-shaped furrowed angry eyebrows (117.8s - 126.2s)
+        if (angryBrowsA > 0.02) {
+          ctx.save();
+          ctx.globalAlpha *= angryBrowsA;
+          ctx.strokeStyle = 'rgba(72, 36, 28, 0.92)';
+          ctx.lineWidth = Math.max(1.5, targetW * 0.024);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-targetW * 0.17, -targetH * 0.69);
+          ctx.lineTo(-targetW * 0.05, -targetH * 0.64);
+          ctx.moveTo(targetW * 0.17, -targetH * 0.69);
+          ctx.lineTo(targetW * 0.05, -targetH * 0.64);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Comic shock lines (!) near Santa hat (116.5s - 118.4s)
+        if (shockA > 0.02) {
+          ctx.save();
+          ctx.globalAlpha *= shockA;
+          ctx.strokeStyle = 'rgba(255, 232, 130, 0.95)';
+          ctx.lineWidth = Math.max(1.4, targetW * 0.022);
+          ctx.lineCap = 'round';
+          for (let k = -1; k <= 1; k++) {
+            const ang = -Math.PI * 0.5 + k * 0.42;
+            const r0 = targetW * 0.28;
+            const r1 = targetW * 0.40;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * r0, -targetH * 0.88 + Math.sin(ang) * r0 * 0.6);
+            ctx.lineTo(Math.cos(ang) * r1, -targetH * 0.88 + Math.sin(ang) * r1 * 0.6);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Red comic anger cross-vein mark (💢) pulsing near qq's right forehead/cheek-ear corner (117.6s - 126.5s)
+        if (angerMarkAlpha > 0.02) {
+          const pulse = 1 + 0.12 * Math.sin((t - 117.6) * Math.PI * 2.5);
+          const mx = targetW * 0.22;
+          const my = -targetH * 0.69;
+          const sz = targetW * 0.072 * pulse;
+          ctx.save();
+          ctx.globalAlpha *= angerMarkAlpha;
+          ctx.lineCap = 'round';
+          for (let pass = 0; pass < 2; pass++) {
+            ctx.strokeStyle = pass === 0 ? 'rgba(255, 248, 226, 0.94)' : '#e63946';
+            ctx.lineWidth = pass === 0 ? Math.max(2.6, targetW * 0.038) : Math.max(1.6, targetW * 0.022);
+            for (let q = 0; q < 4; q++) {
+              ctx.save();
+              ctx.translate(mx, my);
+              ctx.rotate((q * Math.PI) / 2 + 0.35);
+              ctx.beginPath();
+              ctx.moveTo(sz * 0.25, sz * 0.25);
+              ctx.quadraticCurveTo(sz * 0.55, sz * 0.22, sz * 0.85, sz * 0.48);
+              ctx.moveTo(sz * 0.25, sz * 0.25);
+              ctx.quadraticCurveTo(sz * 0.22, sz * 0.55, sz * 0.48, sz * 0.85);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Two tiny white cartoon anger-steam puffs curling upward (118.0s - 125.0s)
+        if (steamA > 0.02) {
+          ctx.save();
+          for (let p = 0; p < 2; p++) {
+            const sp = ((t * 1.15 + p * 0.5) % 1);
+            const sx = (p === 0 ? -0.18 : 0.18) * targetW + Math.sin(t * 4 + p) * targetW * 0.03;
+            const sy = -targetH * 0.94 - sp * targetH * 0.18;
+            const sa = Math.sin(sp * Math.PI) * steamA * 0.85;
+            ctx.fillStyle = `rgba(255, 250, 245, ${sa.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, targetW * (0.045 + sp * 0.035), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
         if (IMAGES.cat_qq_paw_l && IMAGES.cat_qq_paw_r) {
           const pawLW = targetW * (IMAGES.cat_qq_paw_l.width / IMAGES.cat_qq.width);
           const pawLH = targetH * (IMAGES.cat_qq_paw_l.height / IMAGES.cat_qq.height);
-          const rotL = Math.sin(phase2) * lerp(0.14, 0.24, chorusBoost);
-          const liftYL = -0.5 * (1 - Math.cos(phase2)) * lerp(1.5, 3.2, chorusBoost);
+          const rotL = Math.sin(phase2) * lerp(0.14, 0.24, chorusBoost) * danceWeight
+            - 0.25 * interact1
+            - 0.25 * bothUp
+            - 0.55 * slapSwing;
+          const liftYL = -0.5 * (1 - Math.cos(phase2)) * lerp(1.5, 3.2, chorusBoost) * danceWeight
+            - wh * 0.055 * interact1
+            - wh * 0.05 * bothUp
+            - wh * 0.065 * slapSwing;
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.2939 * targetW, -targetH + 0.6000 * targetH + liftYL);
           ctx.rotate(rotL);
@@ -1492,13 +1763,160 @@
 
           const pawRW = targetW * (IMAGES.cat_qq_paw_r.width / IMAGES.cat_qq.width);
           const pawRH = targetH * (IMAGES.cat_qq_paw_r.height / IMAGES.cat_qq.height);
-          const rotR = -Math.sin(phase2 + Math.PI) * lerp(0.14, 0.24, chorusBoost);
-          const liftYR = -0.5 * (1 - Math.cos(phase2 + Math.PI)) * lerp(1.5, 3.2, chorusBoost);
+          const rotR = -Math.sin(phase2 + Math.PI) * lerp(0.14, 0.24, chorusBoost) * danceWeight
+            + 0.25 * bothUp;
+          const liftYR = -0.5 * (1 - Math.cos(phase2 + Math.PI)) * lerp(1.5, 3.2, chorusBoost) * danceWeight
+            - wh * 0.05 * bothUp;
           ctx.save();
           ctx.translate(-targetW * 0.5 + 0.8818 * targetW, -targetH + 0.5952 * targetH + liftYR);
           ctx.rotate(rotR);
           ctx.drawImage(IMAGES.cat_qq_paw_r, -0.6216 * pawRW, -0.3429 * pawRH, pawRW, pawRH);
           ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // Window-space effects (clipped inside window, behind mullions):
+      // 1. High-five hearts & sparkles (81.0s - 83.6s)
+      if (highFivePeak > 0.02) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        const cx = wx + ww * 0.50;
+        const cy = wy + wh * 0.56;
+        for (let i = 0; i < 3; i++) {
+          const drift = smoothstep(80.8, 83.8, t);
+          const hx = cx + (i - 1) * ww * 0.045 + Math.sin(t * 3 + i) * ww * 0.012;
+          const hy = cy - drift * wh * (0.14 + i * 0.04);
+          ctx.globalAlpha = highFivePeak * (0.9 - i * 0.12);
+          ctx.fillStyle = i === 1 ? '#ffd97a' : '#ff8e9e';
+          ctx.font = `bold ${Math.round(ww * (i === 1 ? 0.065 : 0.085))}px Georgia, serif`;
+          ctx.fillText(i === 1 ? '✦' : '♥', hx, hy);
+        }
+        ctx.restore();
+      }
+
+      // 2. Sage-green watercolor fart cloud + stink squiggles + "噗~" (113.4s - 118.5s)
+      if (fartCloudAlpha > 0.01) {
+        const fx = wx + ww * lerp(0.34, 0.67, easeInOutCubic(fartProgress));
+        const fy = wy + wh * lerp(0.80, 0.56, easeInOutCubic(fartProgress));
+        const fScale = lerp(0.48, 1.12, smoothstep(113.4, 116.8, t));
+        const baseR = ww * 0.055 * 1.35 * fScale;
+
+        ctx.save();
+        ctx.globalAlpha *= fartCloudAlpha;
+        // 3 overlapping soft puffy olive/sage watercolor clouds
+        const puffs = [
+          { dx: -baseR * 0.45, dy: baseR * 0.18, r: baseR * 0.85 },
+          { dx: baseR * 0.42, dy: baseR * 0.12, r: baseR * 0.80 },
+          { dx: 0, dy: -baseR * 0.22, r: baseR * 1.00 }
+        ];
+        ctx.fillStyle = 'rgba(146, 186, 112, 0.86)';
+        puffs.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(fx + p.dx, fy + p.dy, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // Delicate lighter center highlight
+        ctx.fillStyle = 'rgba(202, 228, 168, 0.72)';
+        puffs.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(fx + p.dx * 0.6, fy + p.dy * 0.6 - baseR * 0.1, p.r * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // 2 gentle swirling comic stink squiggles (~ ~)
+        ctx.strokeStyle = 'rgba(124, 166, 92, 0.88)';
+        ctx.lineWidth = Math.max(1.2, ww * 0.008);
+        ctx.lineCap = 'round';
+        for (let sq = 0; sq < 2; sq++) {
+          const sx = fx + (sq === 0 ? -baseR * 0.5 : baseR * 0.45);
+          const sy = fy - baseR * 1.05;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.bezierCurveTo(
+            sx - baseR * 0.25, sy - baseR * 0.35,
+            sx + baseR * 0.25, sy - baseR * 0.70,
+            sx, sy - baseR * 1.05
+          );
+          ctx.stroke();
+        }
+        // Tiny floating comic speech puff "噗~" (113.5s - 115.8s)
+        const puffTextA = smoothstep(113.5, 114.0, t) * (1 - smoothstep(115.0, 115.8, t));
+        if (puffTextA > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = fartCloudAlpha * puffTextA;
+          ctx.font = `bold ${Math.round(ww * 0.085)}px "PingFang SC", "Hiragino Sans GB", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(255, 248, 226, 0.96)';
+          ctx.strokeStyle = 'rgba(116, 152, 86, 0.9)';
+          ctx.lineWidth = Math.max(1.5, ww * 0.012);
+          const tx = wx + ww * 0.375;
+          const ty = wy + wh * lerp(0.60, 0.53, smoothstep(113.5, 115.8, t));
+          ctx.strokeText('噗~', tx, ty);
+          ctx.fillText('噗~', tx, ty);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 3. Comic starburst flash (💥) on each of the 3 paw-slaps
+      if (slapImpact > 0.02) {
+        const bx = wx + ww * 0.34;
+        const by = wy + wh * 0.50;
+        const outerR = ww * 0.095 * (0.65 + 0.45 * slapImpact);
+        const innerR = outerR * 0.42;
+        ctx.save();
+        ctx.globalAlpha *= slapImpact;
+        ctx.fillStyle = 'rgba(255, 198, 92, 0.94)';
+        ctx.strokeStyle = 'rgba(235, 92, 68, 0.95)';
+        ctx.lineWidth = Math.max(1.3, ww * 0.012);
+        ctx.beginPath();
+        for (let p = 0; p < 16; p++) {
+          const r = p % 2 === 0 ? outerR : innerR;
+          const a = (p * Math.PI) / 8 + 0.2;
+          const px = bx + Math.cos(a) * r;
+          const py = by + Math.sin(a) * r;
+          if (p === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Radial comic motion lines
+        for (let m = 0; m < 4; m++) {
+          const ma = m * (Math.PI / 2) + 0.45;
+          ctx.beginPath();
+          ctx.moveTo(bx + Math.cos(ma) * outerR * 1.15, by + Math.sin(ma) * outerR * 1.15);
+          ctx.lineTo(bx + Math.cos(ma) * outerR * 1.48, by + Math.sin(ma) * outerR * 1.48);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 4. Apology timid pink heart (127.0s - 130.6s)
+      if (apologyA > 0.02) {
+        const apDrift = smoothstep(127.2, 130.6, t);
+        ctx.save();
+        ctx.globalAlpha *= apologyA * 0.9;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff98a8';
+        ctx.font = `bold ${Math.round(ww * 0.085)}px Georgia, serif`;
+        ctx.fillText('♥', wx + ww * 0.48, wy + wh * (0.58 - apDrift * 0.12));
+        ctx.restore();
+      }
+
+      // 5. Sweet make-up burst of 4 warm golden & cranberry hearts (130.2s - 134.1s)
+      if (makeupHearts > 0.02) {
+        const mkDrift = smoothstep(130.2, 134.0, t);
+        ctx.save();
+        ctx.textAlign = 'center';
+        const offsets = [-0.09, -0.03, 0.03, 0.09];
+        for (let i = 0; i < 4; i++) {
+          const hx = wx + ww * (0.50 + offsets[i]) + Math.sin(t * 2.8 + i) * ww * 0.015;
+          const hy = wy + wh * (0.54 - mkDrift * (0.16 + (i % 2) * 0.06));
+          ctx.globalAlpha = makeupHearts * (0.95 - i * 0.06);
+          ctx.fillStyle = i % 2 === 0 ? '#e85a6b' : '#ffd26a';
+          ctx.font = `bold ${Math.round(ww * (0.075 + (i % 2) * 0.015))}px Georgia, serif`;
+          ctx.fillText('♥', hx, hy);
         }
         ctx.restore();
       }
@@ -1939,6 +2357,16 @@
   let lastMinCameraScale = 1.02;
   let lastCurtainOpen = 0;
   let lastPanDiag = null;
+  let lastSkitState = {
+    danceWeight: 1,
+    interact1: 0,
+    bothUp: 0,
+    fartCloudAlpha: 0,
+    angerMarkAlpha: 0,
+    slapImpact: 0,
+    dizzyStars: 0,
+    makeupHearts: 0
+  };
 
   function renderInteriorScene(t) {
     if (!IMAGES.cottage_interior) return;
@@ -2743,6 +3171,10 @@
       if (audioEngine.customEl && !audioEngine.customEl.paused) audioEngine.customEl.pause();
       renderFrameAt(currentTime);
     },
+    renderExactAt(seconds) {
+      this.seekTo(seconds);
+      return this.getState();
+    },
     setPaused(flag) {
       paused = Boolean(flag);
       if (paused) {
@@ -2767,7 +3199,8 @@
         calligraphyProgress: Number(calligraphyProgress.toFixed(3)),
         minCameraScale: Number(lastMinCameraScale.toFixed(3)),
         curtainOpen: Number(lastCurtainOpen.toFixed(3)),
-        panDiag: lastPanDiag
+        panDiag: lastPanDiag,
+        skit: { ...lastSkitState }
       };
     }
   };

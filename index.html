@@ -219,14 +219,14 @@
   }
 
   #controls-top.visible {
-    opacity: 0.45;
+    opacity: 0.62;
     pointer-events: auto;
   }
 
   #controls-top.visible:hover,
   #controls-top.visible:focus-within,
   #controls-top.finale {
-    opacity: 0.88;
+    opacity: 0.92;
   }
 
   .ctrl-pill {
@@ -234,8 +234,8 @@
     min-width: 32px;
     padding: 0 9px;
     border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(24, 30, 44, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    background: rgba(24, 30, 44, 0.48);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     color: #f7f4ee;
@@ -358,7 +358,7 @@
 
   <!-- True Stroke-by-Stroke Gold-Foil Cursive Calligraphy Layer -->
   <div id="calligraphy-layer" aria-label="Merry Christmas! pp&amp;qq">
-    <svg id="calligraphy-svg" viewBox="0 0 380 230" xmlns="http://www.w3.org/2000/svg">
+    <svg id="calligraphy-svg" viewBox="0 0 380 268" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="goldFoil" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stop-color="#fffbef"/>
@@ -366,6 +366,15 @@
           <stop offset="65%" stop-color="#e4b363"/>
           <stop offset="100%" stop-color="#fce8b8"/>
         </linearGradient>
+        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fffbef"/>
+          <stop offset="30%" stop-color="#f9e2ab"/>
+          <stop offset="65%" stop-color="#e4b363"/>
+          <stop offset="100%" stop-color="#fce8b8"/>
+        </linearGradient>
+        <clipPath id="sig-reveal-clip">
+          <rect id="sig-clip-rect" x="55" y="210" width="0" height="45"/>
+        </clipPath>
         <filter id="softHaloBlur" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="2.4"/>
         </filter>
@@ -424,6 +433,11 @@
       <g id="cal-layer-halo"></g>
       <g id="cal-layer-main"></g>
       <g id="cal-layer-sheen"></g>
+
+      <g clip-path="url(#sig-reveal-clip)" style="filter: drop-shadow(0 2px 6px rgba(255, 198, 92, 0.45));">
+        <text x="190" y="236" text-anchor="middle"
+          style="font-family: 'Snell Roundhand', 'Apple Chancery', 'Bradley Hand', 'Segoe Script', Georgia, serif; font-style: italic; font-size: 17.5px; letter-spacing: 1.4px; fill: url(#goldGrad);">2026.12.26 Shanghai</text>
+      </g>
 
       <!-- Pen-nib starlight sparkle + trailing glitter -->
       <g id="pen-sparkle" opacity="0">
@@ -505,7 +519,12 @@
     cottage_panoramic: 'assets/cottage_panoramic.webp',
     cottage_interior: 'assets/cottage_interior.webp',
     cat_pp: 'assets/cat_pp.webp',
-    cat_qq: 'assets/cat_qq.webp'
+    cat_qq: 'assets/cat_qq.webp',
+    cat_pp_body: 'assets/cat_pp_body.webp',
+    cat_pp_paw_l: 'assets/cat_pp_paw_l.webp',
+    cat_pp_paw_r: 'assets/cat_pp_paw_r.webp',
+    cat_qq_paw_l: 'assets/cat_qq_paw_l.webp',
+    cat_qq_paw_r: 'assets/cat_qq_paw_r.webp'
   };
 
   // Exact coordinate transform from cottage_exterior (u, v) to cottage_panoramic (px, py)
@@ -1385,6 +1404,7 @@
     }
 
     // (1c) Real watercolor kittens popping in at 63.75s (spring pop-in over 350ms!)
+    // Graceful side-stepping + hip-sway + articulated paw-waving
     if (curtainOpenAmt > 0.04 && IMAGES.cat_pp && IMAGES.cat_qq) {
       const popP = clamp((t - 63.75) / 0.35, 0, 1);
       // Spring pop-in: 0.88 -> 1.03 -> 1.00
@@ -1392,46 +1412,91 @@
         ? lerp(0.88, 1.03, smoothstep(0, 0.65, popP))
         : lerp(1.03, 1.00, smoothstep(0.65, 1.0, popP));
 
-      const bouncePx = 14.5 * chapterAmp * (0.30 + 0.70 * beatPulse) * (0.45 + 0.55 * energy);
-      const tiltMax = 0.20 * chapterAmp;
-      const skewMax = 0.125 * chapterAmp;
-      const freqMult = lerp(4.6, 7.6, chorusBoost);
+      const grooveFreq = lerp(2.55, 3.45, chorusBoost);
+      const danceFactor = 0.55 + 0.45 * energy;
+      const phase = t * grooveFreq;
+      const phase2 = phase + 0.65;
 
-      // Left: pp
+      // Left: pp (cream-orange tabby)
       {
-        const phase = t * freqMult;
-        const bounce = Math.abs(Math.sin(phase)) * bouncePx;
-        const tilt = Math.sin(phase * 0.5) * tiltMax;
-        const skewX = Math.sin(phase) * skewMax;
-        const squash = 1 + chorusBoost * beatPulse * 0.065;
+        const ppBody = IMAGES.cat_pp_body || IMAGES.cat_pp;
+        const stepX = Math.sin(phase) * lerp(3.2, 7.2, chorusBoost) * danceFactor;
+        const stepY = -Math.abs(Math.sin(phase)) * lerp(1.6, 5.2, chorusBoost) * danceFactor;
+        const hipSkew = Math.sin(phase) * lerp(0.030, 0.062, chorusBoost);
+        const tilt = Math.sin(phase - 0.35) * lerp(0.040, 0.088, chorusBoost);
+        const squash = 1 + Math.cos(phase * 2) * lerp(0.014, 0.028, chorusBoost);
         const targetH = wh * 0.88;
-        const targetW = targetH * (IMAGES.cat_pp.width / IMAGES.cat_pp.height);
+        const targetW = targetH * (ppBody.width / ppBody.height);
 
         ctx.save();
-        ctx.translate(wx + ww * 0.25, wy + wh * 0.99 - bounce);
-        ctx.transform(1, 0, skewX, 1, 0, 0);
+        ctx.translate(wx + ww * 0.25 + stepX, wy + wh * 0.99 + stepY);
+        ctx.transform(1, 0, hipSkew, 1, 0, 0);
         ctx.rotate(tilt);
         ctx.scale(squash * springPop, (2 - squash) * springPop);
-        ctx.drawImage(IMAGES.cat_pp, -targetW * 0.5, -targetH, targetW, targetH);
+        ctx.drawImage(ppBody, -targetW * 0.5, -targetH, targetW, targetH);
+
+        if (IMAGES.cat_pp_paw_l && IMAGES.cat_pp_paw_r) {
+          const pawLW = targetW * (IMAGES.cat_pp_paw_l.width / ppBody.width);
+          const pawLH = targetH * (IMAGES.cat_pp_paw_l.height / ppBody.height);
+          const rotL = Math.sin(phase * 2) * lerp(0.16, 0.34, chorusBoost) - 0.06;
+          const liftYL = -Math.max(0, Math.sin(phase * 2)) * 2.5;
+          ctx.save();
+          ctx.translate(-targetW * 0.5 + 0.2032 * targetW, -targetH + 0.6548 * targetH + liftYL);
+          ctx.rotate(rotL);
+          ctx.drawImage(IMAGES.cat_pp_paw_l, -0.7917 * pawLW, -0.6985 * pawLH, pawLW, pawLH);
+          ctx.restore();
+
+          const pawRW = targetW * (IMAGES.cat_pp_paw_r.width / ppBody.width);
+          const pawRH = targetH * (IMAGES.cat_pp_paw_r.height / ppBody.height);
+          const rotR = -Math.sin(phase * 2 + Math.PI) * lerp(0.16, 0.34, chorusBoost) + 0.06;
+          const liftYR = -Math.max(0, Math.sin(phase * 2 + Math.PI)) * 2.5;
+          ctx.save();
+          ctx.translate(-targetW * 0.5 + 0.7861 * targetW, -targetH + 0.6310 * targetH + liftYR);
+          ctx.rotate(rotR);
+          ctx.drawImage(IMAGES.cat_pp_paw_r, -0.1667 * pawRW, -0.7000 * pawRH, pawRW, pawRH);
+          ctx.restore();
+        }
         ctx.restore();
       }
 
-      // Right: qq
+      // Right: qq (white ragdoll)
       {
-        const phase = t * freqMult + Math.PI * 0.5;
-        const bounce = Math.abs(Math.sin(phase)) * bouncePx;
-        const tilt = Math.sin(phase * 0.5 + 0.8) * tiltMax;
-        const skewX = Math.sin(phase) * skewMax;
-        const squash = 1 + chorusBoost * beatPulse * 0.065;
+        const stepX = -Math.sin(phase2) * lerp(3.2, 7.2, chorusBoost) * danceFactor;
+        const stepY = -Math.abs(Math.sin(phase2)) * lerp(1.6, 5.2, chorusBoost) * danceFactor;
+        const hipSkew = -Math.sin(phase2) * lerp(0.030, 0.062, chorusBoost);
+        const tilt = -Math.sin(phase2 - 0.35) * lerp(0.040, 0.088, chorusBoost);
+        const squash = 1 + Math.cos(phase2 * 2) * lerp(0.014, 0.028, chorusBoost);
         const targetH = wh * 0.84;
         const targetW = targetH * (IMAGES.cat_qq.width / IMAGES.cat_qq.height);
 
         ctx.save();
-        ctx.translate(wx + ww * 0.75, wy + wh * 0.99 - bounce);
-        ctx.transform(1, 0, skewX, 1, 0, 0);
+        ctx.translate(wx + ww * 0.75 + stepX, wy + wh * 0.99 + stepY);
+        ctx.transform(1, 0, hipSkew, 1, 0, 0);
         ctx.rotate(tilt);
         ctx.scale(squash * springPop, (2 - squash) * springPop);
         ctx.drawImage(IMAGES.cat_qq, -targetW * 0.5, -targetH, targetW, targetH);
+
+        if (IMAGES.cat_qq_paw_l && IMAGES.cat_qq_paw_r) {
+          const pawLW = targetW * (IMAGES.cat_qq_paw_l.width / IMAGES.cat_qq.width);
+          const pawLH = targetH * (IMAGES.cat_qq_paw_l.height / IMAGES.cat_qq.height);
+          const rotL = Math.sin(phase2 * 2) * lerp(0.14, 0.28, chorusBoost);
+          const liftYL = -Math.max(0, Math.sin(phase2 * 2)) * lerp(2.0, 5.0, chorusBoost);
+          ctx.save();
+          ctx.translate(-targetW * 0.5 + 0.2939 * targetW, -targetH + 0.6000 * targetH + liftYL);
+          ctx.rotate(rotL);
+          ctx.drawImage(IMAGES.cat_qq_paw_l, -0.3684 * pawLW, -0.3429 * pawLH, pawLW, pawLH);
+          ctx.restore();
+
+          const pawRW = targetW * (IMAGES.cat_qq_paw_r.width / IMAGES.cat_qq.width);
+          const pawRH = targetH * (IMAGES.cat_qq_paw_r.height / IMAGES.cat_qq.height);
+          const rotR = -Math.sin(phase2 * 2) * lerp(0.14, 0.28, chorusBoost);
+          const liftYR = -Math.max(0, Math.sin(phase2 * 2)) * lerp(2.0, 5.0, chorusBoost);
+          ctx.save();
+          ctx.translate(-targetW * 0.5 + 0.8818 * targetW, -targetH + 0.5952 * targetH + liftYR);
+          ctx.rotate(rotR);
+          ctx.drawImage(IMAGES.cat_qq_paw_r, -0.6216 * pawRW, -0.3429 * pawRH, pawRW, pawRH);
+          ctx.restore();
+        }
         ctx.restore();
       }
     }
@@ -1943,8 +2008,8 @@
       renderInteriorScene(t);
     }
 
-    // Curtain state: strictly closed <= 63.70s, opens 63.75s -> 64.95s
-    const curtainOpen = t < 63.75 ? 0 : easeOutQuart(clamp((t - 63.75) / 1.20, 0, 1));
+    // Curtain state: strictly closed <= 63.70s, opens gracefully 63.75s -> 65.35s
+    const curtainOpen = t < 63.75 ? 0 : easeInOutCubic(clamp((t - 63.75) / 1.60, 0, 1));
     lastCurtainOpen = curtainOpen;
 
     // LAYER 2 & 3 (MIDDLE + DOORWAY): Panoramic Exterior World & 1-Take Portal Fly-Through (21.50s -> 155.80s)
@@ -1994,17 +2059,14 @@
           extScale = 1.18 + 0.0075 * (1 - Math.cos(2 * Math.PI * (t - 41.24) / 10.26));
           extU = 0.415;
           extV = 0.55;
-        } else if (t < 62.15) {
-          const pDrift = easeInOutCubic((t - 51.50) / 10.65);
-          extScale = lerp(1.18, 1.14, pDrift);
-          extU = lerp(0.415, 0.48, pDrift);
-          extV = lerp(0.55, 0.57, pDrift);
         } else if (t < 63.75) {
-          // Drum fill sweep landing 120ms before 63.75s
-          const pPan = easeInOutCubic((t - 62.15) / 1.48);
-          extScale = lerp(1.14, 1.88, pPan);
-          extU = lerp(0.48, 0.715, pPan);
-          extV = lerp(0.57, 0.632, pPan);
+          // One continuous silky glide from tree showcase into cozy window framing (zero abrupt lunge at 62.15s!)
+          const rawP = clamp((t - 51.50) / 12.25, 0, 1);
+          const pGlide = easeInOutCubic(rawP);
+          const pWeighted = 0.35 * pGlide + 0.65 * easeInOutCubic(Math.pow(rawP, 1.35));
+          extScale = lerp(1.18, 1.88, pWeighted);
+          extU = lerp(0.415, 0.715, pWeighted);
+          extV = lerp(0.55, 0.632, pWeighted);
         } else {
           // Act 3 dynamic chapters (63.75s - 147.80s) -> Act 4 door pan
           if (t < 89.35) {
@@ -2280,6 +2342,7 @@
   // =========================================================================
   const calLayer = document.getElementById('calligraphy-layer');
   const penSparkle = document.getElementById('pen-sparkle');
+  const sigClipRect = document.getElementById('sig-clip-rect');
   const haloGroup = document.getElementById('cal-layer-halo');
   const mainGroup = document.getElementById('cal-layer-main');
   const sheenGroup = document.getElementById('cal-layer-sheen');
@@ -2322,6 +2385,7 @@
     if (t < 160.20) {
       calLayer.style.opacity = '0';
       penSparkle.setAttribute('opacity', '0');
+      if (sigClipRect) sigClipRect.setAttribute('width', '0');
       calStrokes.forEach((s) => {
         s.haloEl.style.strokeDashoffset = `${s.len}`;
         s.mainEl.style.strokeDashoffset = `${s.len}`;
@@ -2333,8 +2397,8 @@
     const fade = smoothstep(160.20, 161.60, t);
     calLayer.style.opacity = `${fade}`;
 
-    // Write smoothly from 161.40s to 167.40s (duration = 6.0s)
-    const progress = clamp((t - 161.40) / 6.00);
+    // Merry Christmas! + pp&qq strokes complete over 161.20s - 166.10s (4.90s)
+    const progress = clamp((t - 161.20) / 4.90);
     let activeSparklePt = null;
 
     calStrokes.forEach((s) => {
@@ -2354,8 +2418,17 @@
       s.sheenEl.style.strokeDashoffset = `${offset}`;
     });
 
+    // Signature '2026.12.26 Shanghai' sweeps left-to-right across 166.10s - 167.50s (1.40s)
+    const sigP = clamp((t - 166.10) / 1.40);
+    if (sigClipRect) {
+      sigClipRect.setAttribute('width', (270 * sigP).toFixed(1));
+    }
+
     if (activeSparklePt && progress > 0 && progress < 1) {
       penSparkle.setAttribute('transform', `translate(${activeSparklePt.x.toFixed(1)}, ${activeSparklePt.y.toFixed(1)})`);
+      penSparkle.setAttribute('opacity', '0.96');
+    } else if (sigP > 0 && sigP < 1) {
+      penSparkle.setAttribute('transform', `translate(${lerp(90, 290, sigP).toFixed(1)}, 232)`);
       penSparkle.setAttribute('opacity', '0.96');
     } else {
       penSparkle.setAttribute('opacity', '0');

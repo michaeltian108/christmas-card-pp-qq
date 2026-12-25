@@ -128,7 +128,7 @@
     width: 100%;
     height: 100%;
     z-index: 20;
-    background: #ffffff;
+    background: rgba(255, 255, 255, 0.72);
     border: 0;
     padding: 0;
     margin: 0;
@@ -140,7 +140,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   #entry-overlay.hidden {
@@ -2209,7 +2209,7 @@
       ctx.scale(ridgeScale, ridgeScale);
       ctx.translate(-viewW * 0.5, -viewH * 0.62);
 
-      const snowAppear = smoothstep(0.80, 8.80, t);
+      const snowAppear = smoothstep(0.15, 4.80, t);
       if (t < 22.80 && snowAppear > 0.005 && IMAGES.snow_slope) {
         ctx.save();
         ctx.globalAlpha *= snowAppear * (1 - smoothstep(22.20, 22.80, t));
@@ -2314,14 +2314,17 @@
       ctx.restore();
     }
 
-    // LAYER 4: Exterior Snow Continuity (early twilight tint 23.5s -> 29.5s, crane descent bokeh boost 35.2s -> 41.0s)
+    // LAYER 4: Exterior Snow Continuity (alive idle snow before tap, early twilight tint 23.5s -> 29.5s, crane descent bokeh boost 35.2s -> 41.0s)
     if (t < 155.40) {
-      const snowAlpha = smoothstep(0.05, 2.00, t) * (t > 154.00 ? 1 - smoothstep(154.00, 155.40, t) : 1);
+      const snowT = !started ? idleSnowTime : t;
+      const snowVis = !started ? 0.42 : lerp(0.55, 1.0, smoothstep(0.00, 1.80, t));
+      const snowAlpha = snowVis * (t > 154.00 ? 1 - smoothstep(154.00, 155.40, t) : 1);
       const skyDark = smoothstep(23.5, 29.5, t);
-      const r = Math.round(lerp(178, 255, skyDark));
-      const g = Math.round(lerp(202, 255, skyDark));
+      const r = Math.round(lerp(118, 255, skyDark));
+      const g = Math.round(lerp(152, 255, skyDark));
+      const b = Math.round(lerp(198, 255, skyDark));
       const descentBoost = t >= 35.20 && t <= 41.00 ? smoothstep(35.20, 41.00, t) : 0;
-      drawSnowflakes(t, snowAlpha, `rgba(${r},${g},255,`, descentBoost);
+      drawSnowflakes(snowT, snowAlpha, `rgba(${r},${g},${b},`, descentBoost);
     } else if (t >= 160.20) {
       const finSnow = smoothstep(160.20, 162.40, t) * 0.45;
       drawSnowflakes(t, finSnow, 'rgba(255,244,225,');
@@ -2459,6 +2462,7 @@
   let paused = false;
   let silentMode = false;
   let currentTime = 0;
+  let idleSnowTime = 0;
   let lastFrameMs = 0;
   let lastAudioTime = -1;
   let calligraphyProgress = 0;
@@ -2664,7 +2668,9 @@
     const dt = Math.min((nowMs - lastFrameMs) / 1000, 0.05);
     lastFrameMs = nowMs;
 
-    if (started && !paused) {
+    if (!started) {
+      idleSnowTime += dt;
+    } else if (!paused) {
       if (audioEngine.mode === 'custom' && audioEngine.customEl && !audioEngine.customEl.paused) {
         const mapped = mapCustomAudioToTimeline(audioEngine.customEl.currentTime, audioEngine.customEl.duration);
         if (mapped !== null) {
